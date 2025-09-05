@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meme Generator</title>
+<style>
+  /* Style the entire body for a clean look */
+
+body {
+  font-family: 'Arial', sans-serif;
+  background-color: #f0f2f5;
+  color: #333;
+  margin: 0;
+  padding: 20px;
+}
+
+
+/* Center headings with some spacing */
+
+h1, h2 {
+  background-color: #3e3d63; /* Blue background */
+  color: white;
+  text-align: center;
+  padding: 10px 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+
+/* Style for the meme image selection area */
+#images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+/* Style each thumbnail image */
+#images img {
+  width: 150px;
+  height: auto;
+  border-radius: 8px;
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: border 0.3s, box-shadow 0.3s;
+}
+
+/* Highlight selected image */
+#images img.selected {
+  border-color: #2980b9;
+  box-shadow: 0 0 10px rgba(41, 128, 185, 0.7);
+}
+
+/* Style input fields for text entry */
+input[type="text"] {
+  width: calc(50% - 20px);
+  padding: 10px 15px;
+  margin: 10px 10px 20px 10px;
+  border: 2px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="text"]:focus {
+  border-color: #2980b9;
+  box-shadow: 0 0 8px rgba(41, 128, 185, 0.3);
+}
+
+/* Style buttons */
+button {
+  background-color: #2980b9;
+  color: #fff;
+  padding: 12px 25px;
+  margin: 10px;
+  border: none;
+  border-radius: 4px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+button:hover {
+  background-color: #3498db;
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  background-color: #95a5a6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Style the meme canvas container */
+#canvasContainer {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+/* Style for the canvas element */
+#memeCanvas {
+  max-width: 100%;
+  border: 2px solid #7f8c8d;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.3s;
+}
+
+/* Responsive adjustments for smaller screens */
+@media (max-width: 600px) {
+  input[type="text"] {
+    width: 100%;
+    margin: 10px 0;
+  }
+  button {
+    width: 100%;
+    margin: 10px 0;
+  }
+  #images {
+    gap: 10px;
+  }
+  #images img {
+    width: 100px;
+  }
+}
+</style>
+</head>
+<body>
+
+<h1>Meme Generator</h1>
+
+<h2>Select a Meme Template:</h2>
+<div id="templates"></div>
+
+<h2>Enter Text:</h2>
+<input type="text" id="topText" placeholder="Top Text" />
+<input type="text" id="bottomText" placeholder="Bottom Text" />
+
+<br/><br/>
+<button id="generateBtn">Generate Meme</button>
+<button id="downloadBtn" disabled>Download Meme</button>
+
+<div id="memeContainer">
+  <h2>Generated Meme:</h2>
+  <img id="generatedMeme" src="" alt="Your Meme will appear here" />
+</div>
+
+<script>
+const templatesDiv = document.getElementById('templates');
+const topTextInput = document.getElementById('topText');
+const bottomTextInput = document.getElementById('bottomText');
+const generateBtn = document.getElementById('generateBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const generatedMemeImg = document.getElementById('generatedMeme');
+
+let selectedTemplateId = null;
+let currentMemeUrl = null;
+
+// Fetch meme templates from Imgflip API
+async function fetchTemplates() {
+    try {
+        const response = await fetch('https://api.imgflip.com/get_memes');
+        const data = await response.json();
+        if (data.success) {
+            displayTemplates(data.data.memes.slice(0, 20)); // limit to first 20 for simplicity
+        } else {
+            alert('Failed to fetch meme templates.');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error fetching meme templates.');
+    }
+}
+
+// Display templates
+function displayTemplates(templates) {
+    templatesDiv.innerHTML = '';
+    templates.forEach(template => {
+        const img = document.createElement('img');
+        img.src = template.url;
+        img.width = 150;
+        img.className = 'template';
+        img.dataset.id = template.id;
+        img.addEventListener('click', () => {
+            document.querySelectorAll('.template').forEach(t => t.classList.remove('selected'));
+            img.classList.add('selected');
+            selectedTemplateId = template.id;
+        });
+        templatesDiv.appendChild(img);
+    });
+}
+
+// Generate meme
+async function generateMeme() {
+    if (!selectedTemplateId) {
+        alert('Please select a meme template.');
+        return;
+    }
+
+    const username = 'abja4'; // Replace with your Imgflip username
+    const password = 'Qwerty^123'; // Replace with your Imgflip password
+
+    const formData = new URLSearchParams();
+    formData.append('template_id', selectedTemplateId);
+    formData.append('username', username);
+    formData.append('password', password);
+    formData.append('text0', topTextInput.value);
+    formData.append('text1', bottomTextInput.value);
+
+    try {
+        const response = await fetch('https://api.imgflip.com/caption_image', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+        if (data.success) {
+            currentMemeUrl = data.data.url;
+            generatedMemeImg.src = currentMemeUrl;
+            downloadBtn.disabled = false;
+        } else {
+            alert('Failed to generate meme: ' + data.error_message);
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error generating meme.');
+    }
+}
+
+// Download meme
+function downloadMeme() {
+    if (currentMemeUrl) {
+        const a = document.createElement('a');
+        a.href = currentMemeUrl;
+        a.download = 'meme.jpg';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+}
+
+// Event listeners
+document.getElementById('generateBtn').addEventListener('click', generateMeme);
+downloadBtn.addEventListener('click', downloadMeme);
+
+// Initialize
+fetchTemplates();
+</script>
+
+</body>
+</html>
